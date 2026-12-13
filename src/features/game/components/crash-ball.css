@@ -1,0 +1,139 @@
+.crash-ball-stage {
+  position: absolute;
+  inset: 20px 0 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.crash-ball {
+  position: absolute;
+  width: min(60%, 260px);
+  height: 94%;
+  object-fit: contain;
+  filter: drop-shadow(0 18px 22px #1c082a59);
+}
+
+.crash-ball--rising {
+  animation: crash-ball-float 2.8s ease-in-out infinite;
+}
+
+@keyframes crash-ball-float {
+  50% {
+    transform: translateY(-5px) scale(1.04);
+  }
+}
+
+.crash-ball--burst {
+  animation: crash-ball-pop 310ms ease-out both;
+}
+
+@keyframes crash-ball-pop {
+  38% {
+    transform: scale(1.2, 0.89);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+.crash-ball-burst {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.crash-ball-burst__ring,
+.crash-ball-burst__flash {
+  position: absolute;
+  width: min(44vw, 170px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.crash-ball-burst__ring {
+  border: 2px solid #ffd1ed;
+  box-shadow:
+    0 0 18px #ffa6cb,
+    inset 0 0 14px #ffbadd;
+  animation: crash-ball-shockwave 510ms ease-out 90ms;
+}
+
+.crash-ball-burst__flash {
+  background: radial-gradient(circle, #fff5da, #fa80c9a8 42%, transparent 68%);
+  animation: crash-ball-shockwave 370ms ease-out 45ms;
+}
+
+@keyframes crash-ball-shockwave {
+  0% {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+  22% {
+    opacity: 0.88;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+.crash-ball-burst__ray {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  color: #ff97d2;
+}
+
+.crash-ball-burst__ray:nth-child(3n) {
+  color: #ffcf65;
+}
+.crash-ball-burst__ray:nth-child(3n + 1) {
+  color: #fff3fa;
+}
+
+.crash-ball-burst__ray::before {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 5px;
+  border-radius: 60% 35% 60% 35%;
+  background: currentColor;
+  box-shadow: 0 0 9px currentColor;
+  opacity: 0;
+  animation: crash-ball-fragment 570ms cubic-bezier(0.16, 0.64, 0.28, 1) 95ms;
+}
+
+.crash-ball-burst__ray:nth-child(even)::before {
+  width: 7px;
+  height: 7px;
+  animation-duration: 470ms;
+}
+
+@keyframes crash-ball-fragment {
+  0% {
+    transform: translateX(30px) scale(0.4);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(clamp(68px, 28vw, 135px)) rotate(32deg) scale(0.3);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crash-ball--rising {
+    animation: none;
+  }
+  .crash-ball--burst,
+  .crash-ball-burst {
+    display: none;
+  }
+}
