@@ -14,6 +14,7 @@ interface GameStoreState {
   user: User | null;
   gameState: GameState | null;
   coefficient: number;
+  countdownDeadline: number | null;
   socketStatus: SocketStatus;
   socketError: string | null;
   pendingAction: PendingGameAction | null;
@@ -35,6 +36,7 @@ export const useGameStore = create<GameStoreState>((set) => ({
   user: null,
   gameState: null,
   coefficient: 1,
+  countdownDeadline: null,
   socketStatus: 'idle',
   socketError: null,
   pendingAction: null,
@@ -51,10 +53,18 @@ export const useGameStore = create<GameStoreState>((set) => ({
         bet &&
         (pendingAction.type === 'place_bet' || bet.cashedOutAt !== null);
       const roundChanged = previousRound && previousRound.id !== gameState.id;
+      const deadline = Date.parse(gameState.bettingEndsAt ?? '');
+      const serverTime = Date.parse(gameState.serverTime ?? '');
+      const countdownDeadline = Number.isFinite(deadline)
+        ? Number.isFinite(serverTime)
+          ? Date.now() + deadline - serverTime
+          : deadline
+        : null;
 
       return {
         gameState,
         coefficient: gameState.coefficient,
+        countdownDeadline,
         ...(confirmed || roundChanged
           ? { pendingAction: null, actionError: null }
           : {}),

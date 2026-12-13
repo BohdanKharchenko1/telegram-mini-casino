@@ -1,8 +1,5 @@
 export type GameStatus =
-  | 'waiting_for_players'
-  | 'betting_waiting'
-  | 'in_progress'
-  | 'ended';
+  'waiting_for_players' | 'betting_waiting' | 'in_progress' | 'ended';
 
 export type Bet = {
   user: {
@@ -21,6 +18,8 @@ export type GameState = {
   status: GameStatus;
   createdAt: string;
   coefficient: number;
+  bettingEndsAt?: string | null;
+  serverTime?: string;
   startedAt: string | null;
   finishedAt: string | null;
   bets: Bet[];

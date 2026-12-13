@@ -12,13 +12,13 @@ import {
 
 export const theme = createTheme({
   typography: {
-    fontFamily: 'Comfortaa, sans-serif',
+    fontFamily: '"Comfortaa Variable", Comfortaa, sans-serif',
   },
   components: {
     MuiBottomNavigationAction: {
       styleOverrides: {
         label: {
-          fontFamily: 'Comfortaa, sans-serif',
+          fontFamily: '"Comfortaa Variable", Comfortaa, sans-serif',
           fontWeight: 700,
           paddingTop: '2px',
         },

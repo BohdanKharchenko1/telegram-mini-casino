@@ -1,5 +1,19 @@
 # React + TypeScript + Vite
 
+## Game visual regression tests
+
+Run the mobile screenshots with Playwright's bundled Chromium.
+
+```bash
+npm ci
+npx playwright install chromium
+npm run test:visual
+```
+
+The tests cover waiting, a confirmed bet with the countdown, the live round, and the burst on 320px and 390px screens. They start Vite and a local Socket.IO fixture and use no Telegram account or development database. The layout assertions also check the amount controls, shared card edges, and that Cashout can actually receive a tap.
+
+GitHub Actions compares screenshots in the pinned Playwright Linux ARM64 image. Update reference images only for intentional design changes using `npm run test:visual -- --update-snapshots=all`, then review the PNG diffs. The reference images are tagged by platform because macOS and Linux render text differently.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

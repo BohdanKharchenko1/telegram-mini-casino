@@ -63,7 +63,9 @@ export default function GamePage() {
       sx={{
         background: '#2b1436',
         minHeight: '100%',
-        width: '100%',
+        width: '90%',
+        maxWidth: 500,
+        mx: 'auto',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -76,7 +78,7 @@ export default function GamePage() {
         direction="row"
         alignItems="center"
         justifyContent="space-between"
-        sx={{ width: '90%', maxWidth: 500, color: '#fff' }}
+        sx={{ width: '100%', color: '#fff' }}
       >
         <Stack direction="row" alignItems="center" spacing={2}>
           <Avatar
@@ -101,6 +103,7 @@ export default function GamePage() {
         balance={user?.balance ?? null}
         canPlaceBet={canPlaceBet}
         canCashout={canCashout}
+        placedBetAmount={currentUserBet?.betAmount}
         cashedOut={currentUserBet?.cashedOutAt != null}
         pendingAction={pendingAction?.type}
         onPlaceBet={handlePlaceBet}
@@ -108,7 +111,7 @@ export default function GamePage() {
       />
 
       {(socketError || actionError) && (
-        <Alert severity="error" sx={{ width: '90%', maxWidth: 500 }}>
+        <Alert severity="error" sx={{ width: '100%' }}>
           {socketError ?? actionError}
         </Alert>
       )}

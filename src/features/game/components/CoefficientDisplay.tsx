@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Box, Paper, Typography } from '@mui/material';
 import {
   useGameStore,
@@ -14,6 +14,7 @@ type CoefficientDisplayProps = {
 };
 
 const BURST_ANGLES = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
+const SPLASH_ANGLES = [-30, -12, 14, 160, 183, 201];
 const COEFFICIENT_TRANSITION_MS = 100;
 
 function Multiplier({ value, live }: { value?: number; live: boolean }) {
@@ -75,6 +76,43 @@ function Multiplier({ value, live }: { value?: number; live: boolean }) {
   );
 }
 
+function RoundCountdown() {
+  const deadline = useGameStore((state) => state.countdownDeadline);
+  const [now, setNow] = useState(Date.now);
+
+  useEffect(() => {
+    if (deadline === null) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 100);
+    return () => window.clearInterval(timer);
+  }, [deadline]);
+
+  const seconds =
+    deadline === null ? 0 : Math.max(0, Math.ceil((deadline - now) / 1000));
+
+  return (
+    <Box sx={{ textAlign: 'center', color: '#fff1fd' }}>
+      <Typography sx={{ fontWeight: 700 }}>
+        {seconds > 0 ? 'Round starts in' : 'Starting…'}
+      </Typography>
+      {seconds > 0 && (
+        <Typography
+          role="timer"
+          sx={{
+            color: '#ffd000',
+            fontSize: { xs: 58, sm: 76 },
+            fontWeight: 900,
+            fontVariantNumeric: 'tabular-nums',
+            lineHeight: 1.15,
+            mt: 0.6,
+          }}
+        >
+          {seconds}
+        </Typography>
+      )}
+    </Box>
+  );
+}
+
 export default function CoefficientDisplay({
   status,
   socketStatus,
@@ -90,19 +128,14 @@ export default function CoefficientDisplay({
 
   const live = status === 'in_progress';
   const ended = status === 'ended';
-  const ballClass = live
-    ? ' crash-ball--rising'
-    : phase.burst
-      ? ' crash-ball--burst'
-      : '';
-
   return (
     <Paper
+      component="section"
+      aria-label="Game round"
       elevation={0}
       sx={{
-        width: '90%',
-        maxWidth: 500,
-        minHeight: { xs: 'clamp(164px, 31dvh, 255px)', sm: 340 },
+        width: '100%',
+        minHeight: { xs: 'clamp(172px, 32dvh, 255px)', sm: 340 },
         borderRadius: '22px',
         background:
           'linear-gradient(145deg, rgba(171,61,128,0.96), rgba(84,32,103,0.98))',
@@ -113,21 +146,17 @@ export default function CoefficientDisplay({
         boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.14)',
       }}
     >
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'flex-end',
-          position: 'relative',
-          zIndex: 2,
-        }}
-      >
-        <GameStatusBadge status={status} socketStatus={socketStatus} />
-      </Box>
-
       <div className="crash-ball-stage">
-        {(!ended || phase.burst) && (
+        {!live &&
+          !ended &&
+          (status === 'betting_waiting' ? (
+            <RoundCountdown />
+          ) : (
+            <GameStatusBadge status={status} socketStatus={socketStatus} />
+          ))}
+        {(live || phase.burst) && (
           <img
-            className={'crash-ball' + ballClass}
+            className={`crash-ball ${live ? 'crash-ball--rising' : 'crash-ball--burst'}`}
             src="/Game/pink_glossy_bubble.svg"
             alt=""
           />
@@ -143,9 +172,31 @@ export default function CoefficientDisplay({
                 style={{ rotate: angle + 'deg' }}
               />
             ))}
+            {SPLASH_ANGLES.map((angle) => (
+              <span
+                className="crash-ball-burst__ray crash-ball-burst__ray--drop"
+                key={`drop-${angle}`}
+                style={{ rotate: `${angle}deg` }}
+              />
+            ))}
           </div>
         )}
-        <Multiplier value={status ? coefficient : undefined} live={live} />
+        {(live || ended) && <Multiplier value={coefficient} live={live} />}
+        {ended && (
+          <Typography
+            role="status"
+            sx={{
+              position: 'absolute',
+              top: 'calc(50% + 36px)',
+              zIndex: 1,
+              color: '#ffcbec',
+              fontWeight: 800,
+              fontSize: 16,
+            }}
+          >
+            Crashed
+          </Typography>
+        )}
       </div>
     </Paper>
   );

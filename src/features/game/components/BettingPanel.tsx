@@ -1,11 +1,13 @@
 import { useId, useState } from 'react';
 import { Avatar, Box, Button, Paper, Stack, Typography } from '@mui/material';
+import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import WebApp from '@twa-dev/sdk';
 
 type BettingPanelProps = {
   balance: number | null;
   canPlaceBet: boolean;
   canCashout: boolean;
+  placedBetAmount?: string;
   cashedOut: boolean;
   pendingAction?: 'place_bet' | 'cashout';
   onPlaceBet: (betAmount: string) => void;
@@ -48,6 +50,7 @@ export default function BettingPanel({
   balance,
   canPlaceBet,
   canCashout,
+  placedBetAmount,
   cashedOut,
   pendingAction,
   onPlaceBet,
@@ -56,6 +59,8 @@ export default function BettingPanel({
   const [betAmount, setBetAmount] = useState('100');
   const amountId = useId();
   const validAmount = parseBetAmount(betAmount);
+  const betPlaced = placedBetAmount !== undefined;
+  const editingLocked = betPlaced || pendingAction === 'place_bet';
   const showAmountError = canPlaceBet && !validAmount;
 
   const scaleBet = (factor: number) => {
@@ -72,8 +77,7 @@ export default function BettingPanel({
   return (
     <Box
       sx={{
-        width: '90%',
-        maxWidth: 500,
+        width: '100%',
         display: 'flex',
         flexDirection: 'column',
         gap: 1,
@@ -93,6 +97,8 @@ export default function BettingPanel({
       </Box>
 
       <Paper
+        component="section"
+        aria-label="Bet controls"
         sx={{
           borderRadius: '20px',
           background:
@@ -120,7 +126,11 @@ export default function BettingPanel({
         <Box
           sx={{
             display: 'grid',
-            gridTemplateColumns: { xs: '1fr 68px 68px', sm: '1fr 84px 84px' },
+            gridTemplateColumns: {
+              xs: 'minmax(0, 1fr) repeat(2, clamp(56px, 16vw, 68px))',
+              sm: 'minmax(0, 1fr) repeat(2, 84px)',
+            },
+            gridAutoRows: { xs: '48px', sm: '54px' },
             gap: { xs: 0.9, sm: 1.1 },
             mb: { xs: 1.2, sm: 2.2 },
           }}
@@ -129,13 +139,16 @@ export default function BettingPanel({
             component="input"
             id={amountId}
             inputMode="decimal"
-            value={betAmount}
+            value={placedBetAmount ?? betAmount}
+            readOnly={editingLocked}
             onChange={(event) => setBetAmount(event.target.value)}
             aria-invalid={showAmountError || undefined}
             aria-describedby={showAmountError ? `${amountId}-error` : undefined}
             sx={{
               minWidth: 0,
-              height: { xs: 46, sm: 54 },
+              width: '100%',
+              height: '100%',
+              boxSizing: 'border-box',
               borderRadius: '13px',
               border: '1px solid rgba(255,255,255,0.82)',
               background: '#4b1f4f',
@@ -151,9 +164,10 @@ export default function BettingPanel({
           <Button
             type="button"
             onClick={() => scaleBet(0.5)}
-            disabled={!validAmount}
+            disabled={editingLocked || !validAmount}
             sx={{
               ...pressFeedback,
+              minWidth: 0,
               borderRadius: '13px',
               background: '#8240d2',
               color: '#fff',
@@ -161,6 +175,7 @@ export default function BettingPanel({
               fontWeight: 900,
               textTransform: 'none',
               '&:hover': { background: '#8d46e2' },
+              '&.Mui-disabled': { color: '#d8b8ec', background: '#6b3b85' },
             }}
           >
             1/2
@@ -169,9 +184,10 @@ export default function BettingPanel({
           <Button
             type="button"
             onClick={() => scaleBet(2)}
-            disabled={!validAmount}
+            disabled={editingLocked || !validAmount}
             sx={{
               ...pressFeedback,
+              minWidth: 0,
               borderRadius: '13px',
               background: '#8240d2',
               color: '#fff',
@@ -179,6 +195,7 @@ export default function BettingPanel({
               fontWeight: 900,
               textTransform: 'none',
               '&:hover': { background: '#8d46e2' },
+              '&.Mui-disabled': { color: '#d8b8ec', background: '#6b3b85' },
             }}
           >
             x2
@@ -199,6 +216,7 @@ export default function BettingPanel({
           <Button
             variant="contained"
             fullWidth
+            startIcon={betPlaced ? <CheckRoundedIcon /> : undefined}
             disabled={!canPlaceBet || !validAmount}
             onClick={() => {
               if (validAmount) {
@@ -209,26 +227,40 @@ export default function BettingPanel({
             sx={{
               ...pressFeedback,
               height: { xs: 50, sm: 62 },
+              minWidth: 0,
+              px: 1,
+              whiteSpace: 'nowrap',
               borderRadius: '13px',
               background: 'linear-gradient(135deg, #ffd31d, #ff6c7f, #ffbd13)',
               color: '#fff',
-              fontSize: { xs: 20, sm: 24 },
+              fontSize: { xs: 'clamp(14px, 4.5vw, 20px)', sm: 24 },
               fontWeight: 800,
               textTransform: 'none',
               boxShadow: '0 4px 0 #9c3d62',
+              '& .MuiButton-startIcon': {
+                ml: 0,
+                mr: 0.65,
+                '& > .MuiSvgIcon-root': { fontSize: { xs: 17, sm: 20 } },
+              },
               '&:hover': {
                 boxShadow: '0 4px 0 #9c3d62',
                 background:
                   'linear-gradient(135deg, #ffdc3e, #ff7890, #ffc633)',
               },
               '&.Mui-disabled': {
-                color: 'rgba(255,255,255,0.45)',
-                background: 'rgba(255,255,255,0.12)',
-                boxShadow: 'none',
+                color: betPlaced ? '#fff1fd' : 'rgba(255,255,255,0.45)',
+                background: betPlaced
+                  ? 'linear-gradient(135deg, #a4478d, #7437a6)'
+                  : 'rgba(255,255,255,0.12)',
+                boxShadow: betPlaced ? 'inset 0 0 0 1px #e6a4d590' : 'none',
               },
             }}
           >
-            {pendingAction === 'place_bet' ? 'Placing…' : 'Place bet'}
+            {betPlaced
+              ? 'Bet placed'
+              : pendingAction === 'place_bet'
+                ? 'Placing…'
+                : 'Place bet'}
           </Button>
 
           <Button
@@ -242,20 +274,23 @@ export default function BettingPanel({
             sx={{
               ...pressFeedback,
               height: { xs: 50, sm: 62 },
+              minWidth: 0,
+              px: 1,
+              whiteSpace: 'nowrap',
               borderRadius: '13px',
-              background: 'linear-gradient(135deg, #167c51, #115e49)',
+              background: 'linear-gradient(135deg, #d951a1, #8b43cd)',
               color: '#fff',
-              fontSize: { xs: 20, sm: 24 },
+              fontSize: { xs: 'clamp(14px, 4.5vw, 20px)', sm: 24 },
               fontWeight: 800,
               textTransform: 'none',
-              boxShadow: '0 4px 0 #0a4239',
+              boxShadow: '0 4px 0 #632b87',
               '&:hover': {
-                boxShadow: '0 4px 0 #0a4239',
-                background: 'linear-gradient(135deg, #1a8b5a, #126b51)',
+                boxShadow: '0 4px 0 #632b87',
+                background: 'linear-gradient(135deg, #e461ae, #9852df)',
               },
               '&.Mui-disabled': {
-                color: cashedOut ? '#d0ffdf' : 'rgba(255,255,255,0.45)',
-                background: cashedOut ? '#20584c' : 'rgba(255,255,255,0.12)',
+                color: cashedOut ? '#ffe4f6' : 'rgba(255,255,255,0.45)',
+                background: cashedOut ? '#753660' : 'rgba(255,255,255,0.12)',
                 boxShadow: 'none',
               },
             }}
