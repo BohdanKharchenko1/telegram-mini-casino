@@ -1,0 +1,26 @@
+name: Visual regression
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  game-screenshots:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run test:visual
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: visual-diffs
+          path: test-results/
