@@ -1,4 +1,4 @@
-import { Avatar, Box, Stack, Typography } from '@mui/material';
+import { Alert, Avatar, Box, Stack, Typography } from '@mui/material';
 import { socket } from '../../shared/socket.ts';
 import { useGameStore } from '../../store/useGameStore.ts';
 import BettingPanel from './components/BettingPanel.tsx';
@@ -8,54 +8,68 @@ import CoefficientDisplay from './components/CoefficientDisplay.tsx';
 export default function GamePage() {
   const user = useGameStore((state) => state.user);
   const gameState = useGameStore((state) => state.gameState);
-  const coefficient = useGameStore((state) => state.coefficient);
-  const balance = user?.balance ?? 0;
-  const status = gameState?.status;
+  const socketStatus = useGameStore((state) => state.socketStatus);
+  const socketError = useGameStore((state) => state.socketError);
+  const pendingAction = useGameStore((state) => state.pendingAction);
+  const actionError = useGameStore((state) => state.actionError);
+  const status = socketStatus === 'connected' ? gameState?.status : undefined;
   const currentUserBet = gameState?.bets.find(
     (bet) => bet.user.id === user?.id,
   );
   const canPlaceBet =
+    !!user &&
+    !pendingAction &&
     (status === 'waiting_for_players' || status === 'betting_waiting') &&
     !currentUserBet;
   const canCashout =
+    !pendingAction &&
     status === 'in_progress' &&
-    Boolean(currentUserBet) &&
-    !currentUserBet?.cashedOutAt;
+    currentUserBet?.cashedOutAt === null;
 
-  console.log('cashout debug', {
-    status,
-    userId: user?.id,
-    username: user?.username,
-    bets: gameState?.bets.map((bet) => ({
-      betUserId: bet.user.id,
-      username: bet.user.username,
-      betAmount: bet.betAmount,
-      cashedOutAt: bet.cashedOutAt,
-    })),
-    currentUserBet,
-    canCashout,
-  });
+  const beginAction = (type: 'place_bet' | 'cashout') => {
+    const current = useGameStore.getState();
+    const round = current.gameState;
+    if (
+      !socket.connected ||
+      current.pendingAction ||
+      !round ||
+      round.id !== gameState?.id ||
+      round.status !== status
+    ) {
+      return false;
+    }
+
+    useGameStore.setState({
+      pendingAction: { type, roundId: round.id },
+      actionError: null,
+    });
+    return true;
+  };
 
   const handlePlaceBet = (betAmount: string) => {
-    socket.emit('place_bet', { betAmount });
+    if (canPlaceBet && beginAction('place_bet')) {
+      socket.emit('place_bet', { betAmount });
+    }
   };
 
   const handleCashout = () => {
-    socket.emit('cashout');
+    if (canCashout && beginAction('cashout')) {
+      socket.emit('cashout');
+    }
   };
 
   return (
     <Box
       sx={{
         background: '#2b1436',
-        minHeight: '100vh',
+        minHeight: '100%',
         width: '100%',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        gap: 3,
-        pt: 3,
-        pb: 16,
+        gap: { xs: 1.5, sm: 3 },
+        pt: { xs: 1.5, sm: 3 },
+        pb: 3,
       }}
     >
       <Stack
@@ -65,7 +79,10 @@ export default function GamePage() {
         sx={{ width: '90%', maxWidth: 500, color: '#fff' }}
       >
         <Stack direction="row" alignItems="center" spacing={2}>
-          <Avatar src={user?.photoUrl ?? undefined} />
+          <Avatar
+            src={user?.photoUrl ?? undefined}
+            sx={{ width: 32, height: 32 }}
+          />
           <Box>
             <Typography sx={{ fontWeight: 800 }}>
               @{user?.username ?? 'guest'}
@@ -74,15 +91,27 @@ export default function GamePage() {
         </Stack>
       </Stack>
 
-      <CoefficientDisplay coefficient={coefficient} status={status} />
+      <CoefficientDisplay
+        key={gameState?.id}
+        status={status}
+        socketStatus={socketStatus}
+      />
 
       <BettingPanel
-        balance={balance}
+        balance={user?.balance ?? null}
         canPlaceBet={canPlaceBet}
         canCashout={canCashout}
+        cashedOut={currentUserBet?.cashedOutAt != null}
+        pendingAction={pendingAction?.type}
         onPlaceBet={handlePlaceBet}
         onCashout={handleCashout}
       />
+
+      {(socketError || actionError) && (
+        <Alert severity="error" sx={{ width: '90%', maxWidth: 500 }}>
+          {socketError ?? actionError}
+        </Alert>
+      )}
 
       <BetsList bets={gameState?.bets ?? []} />
     </Box>

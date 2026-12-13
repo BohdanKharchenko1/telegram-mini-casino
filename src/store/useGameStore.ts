@@ -3,11 +3,12 @@ import type { GameState } from '../types/game.ts';
 import type { User } from '../types/user.ts';
 
 export type SocketStatus =
-  | 'idle'
-  | 'connecting'
-  | 'connected'
-  | 'disconnected'
-  | 'error';
+  'idle' | 'connecting' | 'connected' | 'disconnected' | 'error';
+
+type PendingGameAction = {
+  type: 'place_bet' | 'cashout';
+  roundId: string;
+};
 
 interface GameStoreState {
   user: User | null;
@@ -15,6 +16,8 @@ interface GameStoreState {
   coefficient: number;
   socketStatus: SocketStatus;
   socketError: string | null;
+  pendingAction: PendingGameAction | null;
+  actionError: string | null;
   balance: number;
   demoBalance: number;
   setUser: (user: User) => void;
@@ -34,15 +37,37 @@ export const useGameStore = create<GameStoreState>((set) => ({
   coefficient: 1,
   socketStatus: 'idle',
   socketError: null,
+  pendingAction: null,
+  actionError: null,
   balance: 0,
   demoBalance: 500,
   setUser: (user) => set({ user, balance: user.balance }),
   setGameState: (gameState) =>
-    set({ gameState, coefficient: gameState.coefficient }),
+    set(({ user, pendingAction, gameState: previousRound }) => {
+      const bet = gameState.bets.find((bet) => bet.user.id === user?.id);
+      const confirmed =
+        pendingAction &&
+        gameState.id === pendingAction.roundId &&
+        bet &&
+        (pendingAction.type === 'place_bet' || bet.cashedOutAt !== null);
+      const roundChanged = previousRound && previousRound.id !== gameState.id;
+
+      return {
+        gameState,
+        coefficient: gameState.coefficient,
+        ...(confirmed || roundChanged
+          ? { pendingAction: null, actionError: null }
+          : {}),
+      };
+    }),
   setCoefficient: (coefficient) => set({ coefficient }),
   setSocketStatus: (socketStatus) => set({ socketStatus }),
   setSocketError: (socketError) => set({ socketError }),
-  setBalance: (balance) => set({ balance }),
+  setBalance: (balance) =>
+    set(({ user }) => ({
+      balance,
+      user: user ? { ...user, balance } : null,
+    })),
   setDemoBalance: (demoBalance) => set({ demoBalance }),
   adjustBalance: (amount) =>
     set((state) => ({ balance: state.balance + amount })),

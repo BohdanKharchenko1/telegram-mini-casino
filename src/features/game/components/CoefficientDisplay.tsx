@@ -1,122 +1,152 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Box, Paper, Typography } from '@mui/material';
-import GameStatusBadge from './GameStatusBadge.tsx';
+import {
+  useGameStore,
+  type SocketStatus,
+} from '../../../store/useGameStore.ts';
 import type { GameStatus } from '../../../types/game.ts';
+import GameStatusBadge from './GameStatusBadge.tsx';
+import './crash-ball.css';
 
 type CoefficientDisplayProps = {
-  coefficient: number;
   status?: GameStatus;
+  socketStatus: SocketStatus;
 };
 
+const BURST_ANGLES = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
+const COEFFICIENT_TRANSITION_MS = 100;
+
+function Multiplier({ value, live }: { value?: number; live: boolean }) {
+  const text = useRef<HTMLParagraphElement>(null);
+  const renderedValue = useRef(value);
+
+  useLayoutEffect(() => {
+    const node = text.current;
+    if (!node) return;
+
+    const show = (next?: number) => {
+      renderedValue.current = next;
+      const label = next === undefined ? '—' : 'x' + next.toFixed(2);
+      if (node.textContent !== label) node.textContent = label;
+    };
+
+    const previous = renderedValue.current;
+    const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    if (
+      !live ||
+      value === undefined ||
+      previous === undefined ||
+      value <= previous ||
+      reducedMotion
+    ) {
+      show(value);
+      return;
+    }
+
+    let started: number | undefined;
+    let frame: number;
+    const draw = (now: number) => {
+      started ??= now;
+      const progress = Math.min(1, (now - started) / COEFFICIENT_TRANSITION_MS);
+      show(previous + (value - previous) * progress);
+      if (progress < 1) frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, [live, value]);
+
+  return (
+    <Typography
+      component="p"
+      ref={text}
+      sx={{
+        zIndex: 1,
+        color: '#ffd000',
+        fontSize: { xs: 'clamp(42px, 13vw, 62px)', sm: 76 },
+        fontWeight: 900,
+        fontVariantNumeric: 'tabular-nums',
+        lineHeight: 1,
+        letterSpacing: '-0.055em',
+        textShadow: '0 4px 22px rgba(27, 8, 41, 0.9)',
+      }}
+    />
+  );
+}
+
 export default function CoefficientDisplay({
-  coefficient,
   status,
+  socketStatus,
 }: CoefficientDisplayProps) {
+  const coefficient = useGameStore((state) => state.coefficient);
+  const [phase, setPhase] = useState({ status, burst: false });
+  if (phase.status !== status) {
+    setPhase({
+      status,
+      burst: phase.status === 'in_progress' && status === 'ended',
+    });
+  }
+
+  const live = status === 'in_progress';
+  const ended = status === 'ended';
+  const ballClass = live
+    ? ' crash-ball--rising'
+    : phase.burst
+      ? ' crash-ball--burst'
+      : '';
+
   return (
     <Paper
+      elevation={0}
       sx={{
         width: '90%',
         maxWidth: 500,
-        minHeight: { xs: 300, sm: 360 },
+        minHeight: { xs: 'clamp(164px, 31dvh, 255px)', sm: 340 },
         borderRadius: '22px',
         background:
           'linear-gradient(145deg, rgba(171,61,128,0.96), rgba(84,32,103,0.98))',
         border: '1px solid rgba(255,255,255,0.16)',
-        p: { xs: 2, sm: 2.6 },
-        color: '#fff',
+        p: { xs: 1.4, sm: 2.6 },
         position: 'relative',
         overflow: 'hidden',
         boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.14)',
-        '@keyframes bubbleFloat': {
-          '0%': {
-            transform: 'translateY(0) rotate(-1.2deg) scale(1)',
-          },
-          '50%': {
-            transform: 'translateY(-8px) rotate(1.2deg) scale(1.035)',
-          },
-          '100%': {
-            transform: 'translateY(0) rotate(-1.2deg) scale(1)',
-          },
-        },
       }}
-      elevation={0}
     >
       <Box
         sx={{
           display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 2,
+          justifyContent: 'flex-end',
           position: 'relative',
           zIndex: 2,
         }}
       >
-        <Box
-          sx={{
-            border: '1px solid rgba(255,255,255,0.82)',
-            borderRadius: 999,
-            px: 2,
-            py: 0.35,
-            fontSize: 14,
-            fontWeight: 800,
-            color: '#fff',
-            background: 'rgba(255,255,255,0.08)',
-          }}
-        >
-          Round #1
-        </Box>
-
-        <GameStatusBadge status={status} />
+        <GameStatusBadge status={status} socketStatus={socketStatus} />
       </Box>
 
-      <Box
-        sx={{
-          position: 'absolute',
-          inset: 0,
-          display: 'grid',
-          placeItems: 'center',
-          pt: 4,
-        }}
-      >
-        <Box
-          sx={{
-            position: 'relative',
-            width: { xs: 230, sm: 280 },
-            height: { xs: 230, sm: 280 },
-            display: 'grid',
-            placeItems: 'center',
-            animation: 'bubbleFloat 4.2s ease-in-out infinite',
-            filter: 'drop-shadow(0 28px 32px rgba(28, 8, 42, 0.28))',
-          }}
-        >
-          <Box
-            component="img"
+      <div className="crash-ball-stage">
+        {(!ended || phase.burst) && (
+          <img
+            className={'crash-ball' + ballClass}
             src="/Game/pink_glossy_bubble.svg"
             alt=""
-            aria-hidden="true"
-            sx={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'contain',
-              display: 'block',
-            }}
           />
-
-          <Typography
-            component="p"
-            sx={{
-              position: 'absolute',
-              color: '#ffd000',
-              fontSize: { xs: 60, sm: 76 },
-              fontWeight: 900,
-              lineHeight: 1,
-              letterSpacing: '-0.07em',
-              textShadow: '0 10px 26px rgba(255, 197, 0, 0.22)',
-            }}
-          >
-            x{coefficient.toFixed(2)}
-          </Typography>
-        </Box>
-      </Box>
+        )}
+        {phase.burst && (
+          <div className="crash-ball-burst" aria-hidden="true">
+            <span className="crash-ball-burst__ring" />
+            <span className="crash-ball-burst__flash" />
+            {BURST_ANGLES.map((angle) => (
+              <span
+                className="crash-ball-burst__ray"
+                key={angle}
+                style={{ rotate: angle + 'deg' }}
+              />
+            ))}
+          </div>
+        )}
+        <Multiplier value={status ? coefficient : undefined} live={live} />
+      </div>
     </Paper>
   );
 }

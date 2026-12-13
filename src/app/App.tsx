@@ -37,11 +37,20 @@ export default function App() {
   const nodeRef = getNodeRef(page);
 
   return (
-    <>
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100vh',
+        '@supports (height: 100dvh)': { height: '100dvh' },
+        background: '#2b1436',
+      }}
+    >
       <Box
         sx={{
           position: 'relative',
-          height: '100vh',
+          flex: 1,
+          minHeight: 0,
           overflowX: 'hidden',
           overflowY: 'hidden',
         }}
@@ -72,6 +81,6 @@ export default function App() {
         </SwitchTransition>
       </Box>
       <NavBar page={page} onChange={handleChange} />
-    </>
+    </Box>
   );
 }

@@ -1,4 +1,12 @@
-import { Avatar, List, ListItem, ListItemAvatar, ListItemText, Paper, Typography } from '@mui/material';
+import {
+  Avatar,
+  List,
+  ListItem,
+  ListItemAvatar,
+  ListItemText,
+  Paper,
+  Typography,
+} from '@mui/material';
 import type { Bet } from '../../../types/game.ts';
 
 type BetsListProps = {
@@ -19,9 +27,7 @@ export default function BetsList({ bets }: BetsListProps) {
       }}
       elevation={0}
     >
-      <Typography sx={{ px: 2, pt: 2, fontWeight: 800 }}>
-        Bets
-      </Typography>
+      <Typography sx={{ px: 2, pt: 2, fontWeight: 800 }}>Bets</Typography>
       <List dense>
         {bets.length === 0 && (
           <ListItem>
@@ -39,9 +45,9 @@ export default function BetsList({ bets }: BetsListProps) {
             <ListItemText
               primary={bet.user.username ?? 'Anonymous'}
               secondary={
-                bet.cashedOutAt
-                  ? `Cashed out at ${bet.cashedOutAt.toFixed(2)}x`
-                  : `Bet ${bet.betAmount}`
+                bet.cashedOutAt === null
+                  ? `Bet ${bet.betAmount} TON`
+                  : `Cashed out at ${bet.cashedOutAt.toFixed(2)}x${bet.cashedOutAmount === null ? '' : ` · ${bet.cashedOutAmount} TON`}`
               }
               secondaryTypographyProps={{ color: 'rgba(255,255,255,0.7)' }}
             />

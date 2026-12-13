@@ -1,8 +1,10 @@
 import { Chip } from '@mui/material';
+import type { SocketStatus } from '../../../store/useGameStore.ts';
 import type { GameStatus } from '../../../types/game.ts';
 
 type GameStatusBadgeProps = {
   status?: GameStatus;
+  socketStatus: SocketStatus;
 };
 
 const statusLabels: Record<GameStatus, string> = {
@@ -12,10 +14,21 @@ const statusLabels: Record<GameStatus, string> = {
   ended: 'Crashed',
 };
 
-export default function GameStatusBadge({ status }: GameStatusBadgeProps) {
+const connectionLabels: Record<SocketStatus, string> = {
+  idle: 'Connecting',
+  connecting: 'Connecting',
+  connected: 'Loading round',
+  disconnected: 'Disconnected',
+  error: 'Connection error',
+};
+
+export default function GameStatusBadge({
+  status,
+  socketStatus,
+}: GameStatusBadgeProps) {
   return (
     <Chip
-      label={status ? statusLabels[status] : 'Connecting'}
+      label={status ? statusLabels[status] : connectionLabels[socketStatus]}
       variant="outlined"
       sx={{
         height: 28,

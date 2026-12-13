@@ -10,13 +10,13 @@ export default function NavBar({ page, onChange }: NavBarProps) {
   return (
     <Paper
       sx={{
-        position: 'fixed',
-        bottom: 30,
-        left: '50%',
-        transform: 'translateX(-50%)',
+        flexShrink: 0,
+        mx: 'auto',
+        mt: 0.75,
+        mb: 'max(8px, env(safe-area-inset-bottom))',
         width: '90%',
         maxWidth: 500,
-        height: 90,
+        height: { xs: 64, sm: 74 },
         borderRadius: 6,
         overflow: 'hidden',
         background:
@@ -35,7 +35,6 @@ export default function NavBar({ page, onChange }: NavBarProps) {
           display: 'flex',
           justifyContent: 'space-around',
           alignItems: 'center',
-          transform: 'translateY(5%)',
         }}
         showLabels
         value={page}
@@ -48,8 +47,8 @@ export default function NavBar({ page, onChange }: NavBarProps) {
             <img
               src="/NavBarIcons/icons-03.svg"
               alt="PVP"
-              width={45}
-              height={45}
+              width={36}
+              height={36}
               style={{
                 border: '1px solid white',
                 borderRadius: '15%',
@@ -67,8 +66,8 @@ export default function NavBar({ page, onChange }: NavBarProps) {
             <img
               src="/NavBarIcons/icons-04.svg"
               alt="Solo"
-              width={45}
-              height={45}
+              width={36}
+              height={36}
               style={{
                 border: '1px solid white',
                 borderRadius: '15%',
@@ -86,8 +85,8 @@ export default function NavBar({ page, onChange }: NavBarProps) {
             <img
               src="/NavBarIcons/icons-05.svg"
               alt="Profile"
-              width={45}
-              height={45}
+              width={36}
+              height={36}
               style={{
                 border: '1px solid white',
                 borderRadius: '15%',
